@@ -6,8 +6,11 @@ default_start_date = "2025-12-01"
 default_end_date = "2025-12-05"
 
 [llm]
+debug_mode = true       # <--- NEW: Set to false for clean run, true for verbose logs
+num_thread = 2          # Set CPU threads (e.g., 2 for your PC)
+num_ctx = 4096          # Context window size (e.g., 2048, 4096, 8192)
 default_prompt = """
-Check that this content really is related to my search terms: <search_terms>. 
+This is content returned from a search for these terms: <search_terms>. Check that it really does relate to this search by thinking about the usual meaning of the search terms and seeing if the exact words, or variants of them, appear in the text and are likely to have that usual meaning. Return true where you have over 50 percent confidence or false if you have less than 50 percent confidence.
 Return your answer strictly in the following JSON format:
 {
   "recommended": true,
@@ -25,3 +28,11 @@ model_id = "qwen3:0.6b"
 name = "Ollama: tinydolphin (Local)"
 endpoint = "http://localhost:11434"
 model_id = "tinydolphin:latest"
+
+# --- GEMINI MODELS (Cloud) ---
+[[llm.models]]
+name = "Google: Gemini 3.0 Flash (Latest)"
+provider = "gemini"
+endpoint = "https://generativelanguage.googleapis.com/v1beta/models"
+model_id = "gemini-3-flash-preview"  # Or "gemini-1.5-flash" if you prefer the older stable one
+api_key_env_var = "GEMINI_API_KEY"  # The script will look for this variable in your OS
