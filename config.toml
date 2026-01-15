@@ -1,0 +1,27 @@
+[storage]
+database_path = "parliament_records.duckdb"
+
+[scraping]
+default_start_date = "2025-12-01"
+default_end_date = "2025-12-05"
+
+[llm]
+default_prompt = """
+Check that this content really is related to my search terms: <search_terms>. 
+Return your answer strictly in the following JSON format:
+{
+  "recommended": true,
+  "comment": "Brief explanation."
+}
+"""
+summary_prompt = "You are a senior parliamentary analyst. Based on the following debate transcripts, provide a concise executive summary of the key arguments and sentiment regarding: <search_terms>."
+
+[[llm.models]]
+name = "Ollama: qwen3.0:0.6b (Local)"
+endpoint = "http://localhost:11434"
+model_id = "qwen3:0.6b"
+
+[[llm.models]]
+name = "Ollama: tinydolphin (Local)"
+endpoint = "http://localhost:11434"
+model_id = "tinydolphin:latest"
