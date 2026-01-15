@@ -20,9 +20,9 @@ Return your answer strictly in the following JSON format:
 summary_prompt = "You are a senior parliamentary analyst. Based on the following debate transcripts, provide a concise executive summary of the key arguments and sentiment regarding: <search_terms>."
 
 [[llm.models]]
-name = "Ollama: qwen3.0:0.6b (Local)"
+name = "Ollama: qwen3:4b (Local)"
 endpoint = "http://localhost:11434"
-model_id = "qwen3:0.6b"
+model_id = "qwen3:4b"
 
 [[llm.models]]
 name = "Ollama: tinydolphin (Local)"

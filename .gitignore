@@ -17,6 +17,9 @@
 # Local database files
 *.duckdb
 
+# Python environment
+.venv/
+
 # Mono auto generated files
 mono_crash.*
 
