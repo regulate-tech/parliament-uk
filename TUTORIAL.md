@@ -1,9 +1,7 @@
 # The "Regulate Tech" Workshop: Build Your Own Parliamentary Monitor
 
 **Target Audience:** Tech Policy Professionals & Podcast Listeners
-
 **Time Required:** 30–40 Minutes
-
 **Goal:** Identify which UK MPs are genuinely active on AI policy using a custom-built, transparent AI dashboard.
 
 ---
@@ -14,12 +12,45 @@ You’ve heard us discuss the "Black Box" problem of AI on the podcast. Today, w
 
 We have built a "Parliamentary Intelligence Suite"—a demonstrator app that took about one day of development time to reach this stage. It’s a **Work In Progress (WIP)** hosted on GitHub. We want you to take it, break it, and rebuild it. The *Regulate Tech* team will keep adding features, but today, we want you to get your hands dirty with the v0.1 alpha.
 
-**Why build this locally?**
-We *could* have just sent all this data to an online giant like ChatGPT or Claude. However, doing so makes it hard to see *exactly* how the decision is made. By running this locally:
+### 🗺️ The Architecture (How it fits together)
 
-1. **No Hallucinations:** You see the raw Hansard data enter the system.
-2. **No Black Box:** You control the prompt and the temperature.
-3. **Privacy:** No sensitive policy searches leave your laptop.
+Before we start typing commands, it helps to have a mental map of what we are building. Unlike cloud tools where everything happens on a server in California, this entire system lives on your laptop.
+```mermaid
+flowchart TD
+    subgraph "The Internet (Cloud)"
+        API["Parliamentary API<br>(Source of Truth)"]
+    end
+
+    subgraph "Your Laptop (Localhost)"
+        direction TB
+        subgraph "The Dashboard"
+            App["Streamlit App<br>(parliament.py)"]
+        end
+        
+        subgraph "The Filing Cabinet"
+            DB[("DuckDB<br>Database")]
+        end
+        
+        subgraph "The Brain"
+            Ollama[Ollama Service]
+            Model["Model File<br>(qwen3:4b)"]
+        end
+    end
+
+    API ==>|1. Deep Sync| App
+    App ==>|2. Save Records| DB
+    App <==>|3. Search & Browse| DB
+    App -.->|4. Verify Text| Ollama
+    Ollama -.->|Load| Model
+    Ollama -.->|5. Return Analysis| App
+
+    style API fill:#f9f,stroke:#333,stroke-width:2px
+    style App fill:#bbf,stroke:#333,stroke-width:2px
+    style Ollama fill:#bfb,stroke:#333,stroke-width:2px
+```
+* **1. Deep Sync:** The App fetches raw debate data from the official Parliament API.
+* **2. Save Records:** It stores them in **DuckDB**, a high-speed database that sits on your hard drive (no internet needed after step 1).
+* **4. Verify Text:** When you ask to "Verify," the App sends text to **Ollama**, which loads the **Model** (the "cartridge") to read and analyze it.
 
 ---
 
@@ -31,24 +62,49 @@ Unlike normal apps where you double-click an icon, we are going to run this from
 
 #### 1. The Command Line Interface (CLI)
 
-The CLI is the "Engine Room" of your computer. It allows you to issue direct commands without graphical buttons getting in the way. Throughout this tutorial, when we say "Run this command," you will type the text into this window and hit **Enter**.
+The CLI is the "Engine Room" of your computer. throughout this tutorial, when we say "Run this command," you will type the text into this window and hit **Enter**.
 
-* **🪟 On Windows:** Press the `Windows Key`, type **"PowerShell"**, and select it. You will see a blue or black window with a blinking cursor.
-* **🍎 On Mac:** Press `Command + Space`, type **"Terminal"**, and hit Enter. You will see a white or black window.
-* **🐧 On Linux:** You likely already know this! (Usually `Ctrl+Alt+T`).
+* **🪟 On Windows:** Press the `Windows Key`, type **"PowerShell"**, and select it.
+* **🍎 On Mac:** Press `Command + Space`, type **"Terminal"**, and hit Enter.
 
-*Tip: To select the folder where you downloaded our code, type `cd` followed by a space, then drag the folder icon from your desktop into the terminal window. It will auto-fill the path. Hit Enter.*
+#### 2. The Blueprint (Getting the Code)
 
-#### 2. The Engine & The Brain
+We store our code on **GitHub**.
 
-* **Python (3.11+):** Download from [python.org](https://www.python.org/downloads/). This is the language our tool is written in. *Note: On Windows, check the box "Add Python to PATH" during installation.*
+* *Concept:* Think of GitHub as the "Library of Congress" for code. It’s where developers store, share, and track changes to their projects.
+
+You need to get our project files onto your laptop. Choose **one** of the methods below:
+
+* **Option A: The Developer Way (via Git)**
+If you already have `git` installed, run this command in your terminal:
+```bash
+git clone https://github.com/regulate-tech/parliament-intelligence.git
+cd parliament-intelligence
+
+```
+
+
+* **Option B: The Direct Download**
+If you don't have git:
+1. Go to the GitHub page for this project (link in show notes).
+2. Click the green **Code** button and select **Download ZIP**.
+3. Unzip the folder on your Desktop.
+4. In your terminal, navigate to that folder.
+* *Tip:* Type `cd` (space), then drag the unzipped folder into the terminal window and hit Enter.
+
+
+
+
+
+#### 3. The Engine & The Brain
+
+* **Python (3.11+):** Download from [python.org](https://www.python.org/downloads/). This is the engine that runs the code. *Note: On Windows, check the box "Add Python to PATH" during installation.*
 * **Ollama:** Download from [ollama.com](https://ollama.com/).
-* *Concept:* Think of **Ollama** as a games console (like a PlayStation). It doesn't do anything by itself until you insert a game cartridge. In AI terms, the "cartridges" are the **Models**.
-* *The Model:* We will use a model called `qwen3:4b`. It is a small, efficient file that plugs into Ollama to give it intelligence. You can swap this out for other models (like Llama3 or TinyDolphin) just by changing one line of text.
+* *Concept:* Think of **Ollama** as a games console. It doesn't do anything by itself until you insert a cartridge. In AI terms, the "cartridges" are the **Models**.
 
 
 
-#### 3. The Sandbox (Virtual Environment)
+#### 4. The Sandbox (Virtual Environment)
 
 In tech policy, you know the value of containment. We don't want to install software libraries globally where they might break other things. We use a **Virtual Environment (venv)**—a self-contained sandbox for this specific project.
 
@@ -70,20 +126,22 @@ source venv/bin/activate
 
 *Check:* You should see `(venv)` appear at the start of your command prompt line. You are now inside the sandbox.
 
-#### 4. Install Dependencies
+#### 5. Install Dependencies (The "Pip" Step)
 
-We need to equip our sandbox with specific tools (like `streamlit` for the website and `duckdb` for the database). These are listed in the `requirements.txt` file.
+We need to equip our sandbox with specific tools like `streamlit` (for the website) and `duckdb` (for the database). To do this, we use **pip**.
 
-Run this command in your CLI:
+* *Concept:* **Pip** is the App Store installer for Python. Instead of browsing a store, we give it a shopping list called `requirements.txt`, and it fetches everything for us automatically.
+
+Run this command:
 
 ```bash
 pip install -r requirements.txt
 
 ```
 
-#### 5. Load the Cartridge
+#### 6. Load the Cartridge
 
-Tell Ollama to download the specific brain we need.
+Tell Ollama to download the specific brain we need (model `qwen3:4b`).
 
 ```bash
 ollama pull qwen3:4b
@@ -121,11 +179,28 @@ streamlit run parliament.py
 
 ```
 
-Your browser should open to `http://localhost:8501`.
+### 🌐 Part 3: Accessing the Dashboard
+
+*(Time: 2 mins)*
+
+Usually, your browser will pop open automatically. If it doesn't, or if you accidentally close it, you need to manually navigate to the "address" of your new app.
+
+**Look at your terminal.** You will see a message like:
+
+> `You can now view your Streamlit app in your browser.`
+> `Local URL: http://localhost:8501`
+
+**Understanding the Address:**
+
+* **`localhost`:** This simply means "this computer right here." If the internet is a global road network, `localhost` is your own driveway. It tells the browser not to go out to the web, but to look for a website hosted *inside* your own laptop.
+* **`:8501` (The Port):** Think of your computer as a large apartment block. The "web browser" lives at door 80. Your email lives at door 25. Our new Python app has set up shop at door **8501**. You have to tell the browser specifically to knock on that door.
+
+**To Open:**
+Copy `http://localhost:8501` and paste it into your browser (Chrome, Edge, Safari, etc.).
 
 ---
 
-### 📥 Part 3: Data Ingestion
+### 📥 Part 4: Data Ingestion
 
 *(Time: 5 mins)*
 
@@ -138,7 +213,7 @@ Your browser should open to `http://localhost:8501`.
 
 ---
 
-### 🕵️ Part 4: Search, Verify & Audit
+### 🕵️ Part 5: Search, Verify & Audit
 
 *(Time: 10 mins)*
 
@@ -165,7 +240,7 @@ Because debug mode is on, a box will expand showing:
 
 ---
 
-### 📊 Part 5: The "Who's Who"
+### 📊 Part 6: The "Who's Who"
 
 *(Time: 5 mins)*
 

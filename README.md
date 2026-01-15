@@ -1,2 +1,6 @@
 # parliament-uk
-Tools to pull and analyse content published by the UK Parliament.
+
+A demonstrator for the regulate tech podcast series that pulls and analyses UK Parliament data.
+
+Full installation and usage instructions in [TUTORIAL.md](TUTORIAL.md)
+
