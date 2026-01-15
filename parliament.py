@@ -166,8 +166,11 @@ class LLMAnalyst:
             if self.verbose and log_container: log_container.error(f"❌ Analysis Error: {str(e)}")
             return {"recommended": False, "comment": "Error parsing result."}
 
-    def summarize(self, records_text, query):
-        prompt = CONFIG["llm"]["summary_prompt"].replace("<search_terms>", query)
+    def summarize(self, records_text, query, custom_prompt=None):
+        # Allow overriding the default summary prompt
+        base_prompt = custom_prompt if custom_prompt else CONFIG["llm"]["summary_prompt"]
+        prompt = base_prompt.replace("<search_terms>", query)
+        
         url, headers, payload, _ = self.query_llm(prompt, records_text, is_json=False)
         
         if self.provider == "gemini" and not self.api_key:
@@ -288,7 +291,7 @@ with t1:
                         status.write("📚 **Building Search Index (FTS)...**")
                         refresh_fts_index(con)
                     status.update(label=f"✅ Done! Saved {len(data)} records.", state="complete")
-                    st.session_state.cached_search_df = None # Clear cache
+                    st.session_state.cached_search_df = None
     
     with c2:
         st.subheader("Maintenance Tools")
@@ -412,36 +415,52 @@ with t2:
             key="results_editor" 
         )
         
+        # LOGIC: Check selected rows
         selected_subset = edited_df[edited_df["Select"] == True]
         
+        # If selection exists, use it. If not, use everything.
         if not selected_subset.empty:
             process_df = selected_subset
             btn_label = f"🤖 AI Verify Selected ({len(selected_subset)})"
+            sum_label = f"✍️ Standard Summary ({len(selected_subset)})"
+            kid_label = f"👶 Alternative Summary ({len(selected_subset)})"
         else:
             process_df = edited_df
             btn_label = f"🤖 AI Verify All ({len(edited_df)})"
+            sum_label = f"✍️ Standard Summary (All)"
+            kid_label = f"👶 Alternative Summary (All)"
 
-        btn_col1, btn_col2, btn_col3 = st.columns([1, 1, 1])
+        # --- ACTION BUTTONS ---
+        btn_col1, btn_col2, btn_col3, btn_col4 = st.columns([1.5, 1.5, 1.5, 1])
         
+        # Button 1: Verify
         if btn_col1.button(btn_label):
             st.session_state.processing_active = True
             st.session_state.target_ids = process_df['id'].tolist()
         
-        if btn_col2.button("✍️ Summarize Listed"):
+        # Button 2: Standard Summary
+        if btn_col2.button(sum_label):
             full_context = "\n\n".join([f"MP: {r['member_name']}\nText: {r['content']}" for _, r in process_df.iterrows()])
             with st.spinner("Analyzing collection..."):
                 summary = analyst.summarize(full_context, subject_q or "the selected records")
             st.info(summary)
-        
-        if btn_col3.button("🧹 Clear AI Data (Results Only)"):
+
+        # Button 3: Alternative Summary
+        if btn_col3.button(kid_label):
+            full_context = "\n\n".join([f"MP: {r['member_name']}\nText: {r['content']}" for _, r in process_df.iterrows()])
+            with st.spinner("Translating for a different audience..."):
+                summary = analyst.summarize(full_context, subject_q or "the selected records", custom_prompt=CONFIG["llm"]["simple_summary_prompt"])
+            st.success(summary)
+
+        # Button 4: Clear Data
+        if btn_col4.button("🧹 Clear AI Data"):
             id_list = edited_df['id'].tolist()
             if id_list:
                 id_tuple = tuple(id_list) if len(id_list) > 1 else f"({id_list[0]})"
                 with ParliamentDB() as con:
                     con.execute(f"UPDATE parliament_records SET is_checked=FALSE, llm_comment=NULL WHERE id IN {id_tuple}")
-                
                 st.session_state.last_query_hash = "invalidate"
-                st.success("Cleared. Refreshing...")
+                st.success("Cleared.")
                 time.sleep(0.5)
                 st.rerun()
 
@@ -461,7 +480,6 @@ with t2:
                 stat_t = log_container.empty()
                 
                 with log_container.status("🧠 AI Analysis Terminal", expanded=True) as log:
-                    # FIX: Enumerate to handle index drift
                     for i, (idx, row) in enumerate(target_df.iterrows()):
                         prog.progress((i + 1) / len(target_df))
                         stat_t.write(f"📊 **Processing {i+1}/{len(target_df)}** ({row['member_name']})")
@@ -490,7 +508,6 @@ with t2:
             else:
                 prog = st.progress(0)
                 stat_t = st.empty()
-                # FIX: Enumerate here too
                 for i, (idx, row) in enumerate(target_df.iterrows()):
                     prog.progress((i + 1) / len(target_df))
                     stat_t.write(f"⏳ **Processing {i+1}/{len(target_df)}**...")

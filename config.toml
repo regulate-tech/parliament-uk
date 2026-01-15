@@ -17,7 +17,10 @@ Return your answer strictly in the following JSON format:
   "comment": "Brief explanation."
 }
 """
+
+# We can create a range of different styles of summary by adding prompts here and linking them to buttons on the web page
 summary_prompt = "You are a senior parliamentary analyst. Based on the following debate transcripts, provide a concise executive summary of the key arguments and sentiment regarding: <search_terms>."
+simple_summary_prompt = "Produce a summary of this text in the voice of a 15 year old Londoner. This should capture the full meaning of what is being said but translate any jargon into simple terms. Bonus points for using Multicultural London English dialect."
 
 [[llm.models]]
 name = "Ollama: qwen3:4b (Local)"
