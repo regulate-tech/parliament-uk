@@ -17,7 +17,7 @@
 # Local database files
 *.duckdb
 
-# Python environment
+# Python environment (UV creates .venv by default)
 .venv/
 
 # Mono auto generated files

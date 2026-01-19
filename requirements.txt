@@ -1,5 +1,0 @@
-streamlit
-duckdb
-requests
-pandas
-toml

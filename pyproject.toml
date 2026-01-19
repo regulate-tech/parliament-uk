@@ -1,0 +1,13 @@
+[project]
+name = "parliament-uk"
+version = "0.1.0"
+description = "A demonstrator for the Regulate Tech podcast series that pulls and analyses UK Parliament data"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "streamlit",
+    "duckdb",
+    "requests",
+    "pandas",
+    "toml",
+]
